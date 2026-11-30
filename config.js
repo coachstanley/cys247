@@ -22,7 +22,7 @@ const CYS_CONFIG = {
     CURRENT_YEAR: 'cys_active_academic_year'
   },
 
-  // 全校 24 個標準學科定義（兼作離線保底與統計依據）
+  // 全校 24 個標準學科定義（兼作統計與校本基準依據）
   FULL_SUBJECTS: [
     { code: 'CHI', name: '中國語文', defaultCount: 45, kla: 'chi' },
     { code: 'ENG', name: '英國語文', defaultCount: 52, kla: 'eng' },
