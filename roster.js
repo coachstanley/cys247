@@ -28,7 +28,7 @@ function initRosterData() {
       role: 'teacher_admin',
       roleLabel: '教師及管理員',
       password: '••••••••',
-      rawPassword: '', // 保持隱蔽，由 auth.js 核心雜湊校驗
+      rawPassword: '', // 保持隱蔽，由 auth.js 核心雙軌校驗
       isProtected: true
     });
   }
