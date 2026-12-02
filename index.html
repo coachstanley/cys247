@@ -38,6 +38,10 @@
           <span id="userRoleBadge" class="bg-white text-red-900 font-bold px-2 py-0.5 rounded">教師及管理員</span>
           <span id="userNameDisplay" class="font-medium text-white hidden sm:inline">張耀宗 副校長</span>
         </div>
+        <!-- 登入用戶自主修改密碼按鈕 -->
+        <button onclick="openChangePasswordModal()" class="bg-amber-600/80 hover:bg-amber-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1 shadow-xs" title="變更當前登入帳號密碼">
+          <span>🔑</span> 修改密碼
+        </button>
         <button onclick="handleLogout()" class="bg-black/30 hover:bg-black/50 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1">登出</button>
       </div>
     </div>
@@ -46,7 +50,7 @@
   <!-- 2. 主要視圖容器 -->
   <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
 
-    <!-- 視圖 A：登入頁面 -->
+    <!-- 視圖 A：登入頁面 (零預設密碼提示) -->
     <section id="viewLogin" class="flex items-center justify-center min-h-[75vh]">
       <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-xl border border-gray-100 max-w-md w-full text-center relative">
         <div class="w-16 h-16 bg-red-50 text-red-900 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl shadow-sm">🏫</div>
@@ -98,7 +102,7 @@
             <div>
               <label class="text-xs text-gray-500 font-semibold flex items-center justify-between">
                 <span>學科 (動態自 Google Drive 讀取)</span>
-                <button type="button" onclick="loadSubjectsFromDrive()" class="text-[11px] text-red-800 hover:underline">🔄 重新整理</button>
+                <button type="button" onclick="loadSubjectsFromDrive()" class="text-[11px] text-red-800 hover:underline">🔄 強制重新整理</button>
               </label>
               <select id="selectSubject" onchange="loadTopicsFromDrive()" class="w-full mt-1 px-3 py-2 bg-gray-50 rounded-xl border border-gray-200 text-sm font-medium"></select>
             </div>
@@ -230,14 +234,14 @@
           <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2"><span>🛡️</span> 系統核心管理控制台 (Admin Console)</h2>
           <p class="text-sm text-gray-500 mt-1">最高權限管理員：<span class="font-mono text-red-900 font-bold">cyc@cys.edu.hk (張耀宗 副校長)</span></p>
         </div>
-        <a href="https://script.google.com/macros/s/AKfycbzsOhKYiBwWQnL_p6VAbobVFYdvBcEN1PMVWgtqrYqk_QY-teGEa9i0EduYufod0i6E/exec" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-1.5"><span>⚡</span> 診斷 GAS 連線</a>
+        <a href="https://script.google.com/macros/s/AKfycbzsOhKYiBwWQnL_p6VAbobVFYdvBcEN1PMVWgtqrYqk_QY-teGEa9i0EduYufod0i6E/exec?action=debugDrive" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-1.5" title="點擊直接透視 Google Drive 真實目錄結構"><span>⚡</span> 檢測 Drive 目錄結構</a>
       </div>
 
       <div class="bg-white p-6 rounded-2xl shadow-sm border border-amber-200">
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-gray-100 gap-4">
           <div>
             <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2"><span>⚙️</span> 系統高階數據維護與重設</h3>
-            <p class="text-sm text-gray-500 mt-1">管理全校 24 個學科的累積自學人次計數與跨學年數據清洗。</p>
+            <p class="text-sm text-gray-500 mt-1">管理各學科的累積自學人次計數與跨學年數據清洗。</p>
           </div>
           <button onclick="handleAdminResetStats()" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm transition flex items-center gap-2"><span>🗑️</span> 一鍵歸零 / 重設全校自學人次</button>
         </div>
@@ -269,6 +273,7 @@
             <span class="text-gray-500 font-medium">批次改為：</span>
             <button type="button" onclick="handleBatchChangeRole('teacher')" class="px-2.5 py-1 bg-white hover:bg-red-100 text-red-900 font-bold rounded-lg border border-red-300 shadow-xs transition">🧑‍🏫 設為教師</button>
             <button type="button" onclick="handleBatchChangeRole('student')" class="px-2.5 py-1 bg-white hover:bg-blue-100 text-blue-900 font-bold rounded-lg border border-blue-300 shadow-xs transition">🎓 設為學生</button>
+            <button type="button" onclick="handleBatchChangeRole('admin')" class="px-2.5 py-1 bg-white hover:bg-purple-100 text-purple-900 font-bold rounded-lg border border-purple-300 shadow-xs transition">🛡️ 設為管理員</button>
             <button type="button" onclick="handleBatchDeleteUsers()" class="px-3 py-1 bg-red-800 hover:bg-red-700 text-white font-bold rounded-lg shadow-xs transition flex items-center gap-1">🗑️ 批次刪除選取</button>
           </div>
         </div>
@@ -330,6 +335,35 @@
         </div>
       </div>
     </section>
+
+    <!-- 視圖 E：登入用戶自主修改密碼彈窗 (Self Change Password Modal) -->
+    <div id="modalChangePassword" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl border border-gray-100 max-w-sm w-full p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+          <h3 class="text-base font-bold text-gray-800 flex items-center gap-2"><span>🔑</span> 修改個人登入密碼</h3>
+          <button type="button" onclick="closeChangePasswordModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold">✕</button>
+        </div>
+
+        <form id="formUserChangePassword" onsubmit="handleUserSelfChangePassword(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">原密碼</label>
+            <input type="password" id="inputOldPassword" required placeholder="請輸入目前的密碼" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-red-800 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">新密碼 (至少 6 個字元)</label>
+            <input type="password" id="inputNewPassword" required minlength="6" placeholder="請輸入新的密碼" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-red-800 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-1">確認新密碼</label>
+            <input type="password" id="inputConfirmNewPassword" required minlength="6" placeholder="請再次輸入新的密碼" class="w-full px-3 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-red-800 focus:outline-none">
+          </div>
+          <div class="flex items-center justify-end space-x-2 pt-3 border-t border-gray-100">
+            <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition">取消</button>
+            <button type="submit" class="px-4 py-2 bg-red-900 hover:bg-red-800 text-white font-bold rounded-xl transition shadow-sm">確認變更</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
   </main>
 
