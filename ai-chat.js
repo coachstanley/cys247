@@ -19,7 +19,6 @@ function initPhotoHandler() {
     });
   }
 
-  // 支援電腦或 iPad Ctrl + V 直接貼上截圖
   const questionInput = document.getElementById('inputQuestionText');
   if (questionInput) {
     questionInput.addEventListener('paste', function(e) {
@@ -237,7 +236,7 @@ function appendAiLoadingBubble(id) {
     <div class="w-9 h-9 rounded-full bg-red-900 text-white flex items-center justify-center text-sm font-bold shadow-sm flex-shrink-0 animate-bounce">🤖</div>
     <div class="bg-white border border-gray-100 rounded-2xl p-4 text-sm text-gray-600 shadow-sm flex items-center space-x-3">
       <div class="w-4 h-4 border-2 border-red-900 border-t-transparent rounded-full animate-spin"></div>
-      <span class="text-xs text-gray-500 font-medium">CYS 智能助教正在閱讀題目 / 相片並分析答案中...</span>
+      <span class="text-xs text-gray-500 font-medium">CYS 智能助教正在閱讀題目相片並分析答案中...</span>
     </div>
   `;
   container.appendChild(row);
