@@ -18,7 +18,7 @@
   <header class="bg-red-900 text-white shadow-md sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center space-x-3 cursor-pointer" onclick="switchView('student')">
-        <img src="./cys-schoolLogo.png" alt="CYS Logo" class="w-10 h-10 object-contain" />
+        <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-red-900 font-bold text-xl shadow-inner">🏫</div>
         <div>
           <div class="flex items-center space-x-2">
             <span class="font-bold text-base sm:text-lg tracking-wide">明愛元朗陳震夏中學</span>
@@ -141,7 +141,7 @@
         </div>
       </div>
 
-      <!-- Gemini 對話框架 -->
+      <!-- 對話框架 -->
       <div id="cysChatContainer" class="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col h-[750px] overflow-hidden">
         <div class="px-6 py-4 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
           <div class="flex items-center space-x-2">
@@ -153,7 +153,7 @@
 
         <div id="cysChatMessages" class="flex-1 p-6 overflow-y-auto space-y-5 flex flex-col">
           <div class="flex items-start space-x-3 w-full">
-            <div class="w-9 h-9 rounded-full bg-red-900 text-white flex items-center justify-center text-sm font-bold shadow-sm flex-shrink-0"></div>
+            <div class="w-9 h-9 rounded-full bg-red-900 text-white flex items-center justify-center text-sm font-bold shadow-sm flex-shrink-0">🤖</div>
             <div class="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm text-gray-700 shadow-sm leading-relaxed max-w-[85%]">
               同學你好！我是陳震夏中學 24 小時學習助理。請輸入你想查詢的學科問題，或點擊下方 📷 拍攝／上載考卷題目照片，我會為你【直接解答】、提供【延伸思考】，並向你提出【啟發性挑戰問題】！
             </div>
@@ -165,7 +165,7 @@
             <div class="flex items-center space-x-2">
               <span class="text-xs font-bold text-gray-600">解答模式：</span>
               <button type="button" id="btnModeMaterials" onclick="setQueryMode('materials')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm bg-red-900 text-white"><span>📚</span> 校本教材 ＋ AI (推薦)</button>
-              <button type="button" id="btnModeDirect" onclick="setQueryMode('direct')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700"><span>🌐</span> 純 Gemini 自學 (不搜教材)</button>
+              <button type="button" id="btnModeDirect" onclick="setQueryMode('direct')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700"><span>🌐</span> 純自學 (不搜教材)</button>
             </div>
             <span id="modeDescriptionLabel" class="text-[11px] text-gray-400">優先對照老師上傳至 Drive 的章節教材回答</span>
           </div>
@@ -368,7 +368,7 @@
   </main>
 
   <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500">
-    <p>明愛元朗陳震夏中學 © 2026-2027 24小時學習支援系統 | 系統設計：張耀宗 副校長</p>
+    <p>明愛元朗陳震夏中學 © 2026-2027 24小時學習支援系統 | 系統設計及技術主管：張耀宗 副校長</p>
   </footer>
 
   <!-- 模組化引入 (依照依賴順序載入) -->
