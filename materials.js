@@ -1,5 +1,5 @@
 /**
- * materials.js - Google Drive 動態教材讀取 (雙通道容錯與智慧穿透純淨版)
+ * materials.js - Google Drive 動態教材讀取 (雙通道容錯與純淨真實目錄版)
  */
 window.activeAcademicYear = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.CURRENT_YEAR) || CYS_CONFIG.DEFAULT_ACADEMIC_YEAR;
 
@@ -9,7 +9,6 @@ const CYS_GRADE_KEYS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', '中一', '中二', 
 document.addEventListener('DOMContentLoaded', () => {
   initSubjectStats();
   renderSubjectStats();
-  // 延遲 150ms 確保 DOM 下拉選單元件完成渲染
   setTimeout(() => {
     loadSubjectsFromDrive();
   }, 150);
@@ -28,8 +27,9 @@ window.loadSubjectsFromDrive = function() {
     syncBadge.innerText = "⏳ 正在自 Drive 檢索學科...";
   }
 
-  // 優先嘗試標準 POST 請求
-  fetch(CYS_CONFIG.GAS_API_URL, {
+  const requestUrl = `${CYS_CONFIG.GAS_API_URL}?_t=${Date.now()}`;
+
+  fetch(requestUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
@@ -42,7 +42,6 @@ window.loadSubjectsFromDrive = function() {
   .then(data => handleSubjectsResponse(data, currentGrade, syncBadge))
   .catch(err => {
     console.warn("POST 讀取學科失敗，啟動 GET 備援通道...", err);
-    // 降級通道：改用 GET 請求繞過部分 CORS 限制
     const getUrl = `${CYS_CONFIG.GAS_API_URL}?action=getSubjects&grade=${encodeURIComponent(currentGrade)}&academicYear=${encodeURIComponent(window.activeAcademicYear)}&_t=${Date.now()}`;
     fetch(getUrl)
       .then(res => res.json())
@@ -62,7 +61,6 @@ window.loadSubjectsFromDrive = function() {
 function handleSubjectsResponse(data, currentGrade, syncBadge) {
   const rawList = (data && data.status === 'success' && Array.isArray(data.subjects)) ? data.subjects : [];
 
-  // 嚴格過濾：徹底排除因目錄穿透錯位回傳的「年級代碼」
   const validSubjects = rawList.filter(sub => {
     const code = (sub.code || '').trim().toUpperCase();
     const name = (sub.name || '').trim().toUpperCase();
@@ -76,7 +74,6 @@ function handleSubjectsResponse(data, currentGrade, syncBadge) {
       syncBadge.innerText = `⚡ Drive 同步成功 (${validSubjects.length} 科)`;
     }
   } else {
-    // 關鍵要求：絕不填充靜態 24 科！若 Drive 無資料夾則真實呈現「無學科」
     renderEmptySubjectOptions(currentGrade);
     if (syncBadge) {
       syncBadge.className = "text-[11px] text-gray-500 bg-gray-50 px-2 py-0.5 rounded-md font-medium border border-gray-200";
@@ -106,7 +103,6 @@ function renderSubjectOptions(subjects) {
   }
 }
 
-// 當 Drive 沒有學科資料夾時，清空選單並提示，絕不展示假性模擬學科
 function renderEmptySubjectOptions(grade) {
   const select = document.getElementById('selectSubject');
   if (!select) return;
@@ -127,7 +123,9 @@ window.loadTopicsFromDrive = function() {
 
   container.innerHTML = '<div class="p-2 text-gray-400 italic text-center text-xs">⏳ 正在自雲端檢索課題章節...</div>';
 
-  fetch(CYS_CONFIG.GAS_API_URL, {
+  const requestUrl = `${CYS_CONFIG.GAS_API_URL}?_t=${Date.now()}`;
+
+  fetch(requestUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
@@ -141,7 +139,6 @@ window.loadTopicsFromDrive = function() {
   .then(res => res.json())
   .then(data => handleTopicsResponse(data, subject))
   .catch(err => {
-    // 降級通道：改用 GET 請求
     const getUrl = `${CYS_CONFIG.GAS_API_URL}?action=getTopics&grade=${encodeURIComponent(grade)}&subject=${encodeURIComponent(subject)}&classGroup=${encodeURIComponent(classGroup)}&academicYear=${encodeURIComponent(window.activeAcademicYear)}&_t=${Date.now()}`;
     fetch(getUrl)
       .then(res => res.json())
@@ -153,17 +150,14 @@ window.loadTopicsFromDrive = function() {
 function handleTopicsResponse(data, subject) {
   const rawTopics = (data && data.status === 'success' && Array.isArray(data.topics)) ? data.topics : [];
 
-  // 嚴格過濾：徹底排除因錯位回傳的「學科代碼」或「班別群組」
-  const KNOWN_CODES = CYS_CONFIG.FULL_SUBJECTS.map(s => s.code.toUpperCase());
   const validTopics = rawTopics.filter(t => {
     const clean = String(t).trim().toUpperCase();
-    return !KNOWN_CODES.includes(clean) && !CYS_GRADE_KEYS.includes(clean) && clean !== 'ACD' && clean !== 'BE';
+    return !CYS_GRADE_KEYS.includes(clean) && clean !== 'ACD' && clean !== 'BE' && clean !== subject.toUpperCase();
   });
 
   if (validTopics.length > 0) {
     renderTopicCheckboxes(validTopics);
   } else {
-    // 關鍵要求：若 Google Drive 內沒有該課題章節，真實呈現無教材提示，絕不展示假性模擬課題！
     renderNoTopicsFoundMessage(subject);
   }
 }
@@ -194,12 +188,11 @@ function renderNoTopicsFoundMessage(subject) {
   `;
 }
 
-// 宏觀自學統計
+// 宏觀自學統計 (動態累積版)
 function initSubjectStats() {
   const existing = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.STATS);
   if (!existing) {
-    const stats = {};
-    CYS_CONFIG.FULL_SUBJECTS.forEach(sub => stats[sub.code] = sub.defaultCount);
+    const stats = { 'ICT': 12, 'CHI': 15, 'ENG': 18, 'MATH': 20 };
     localStorage.setItem(CYS_CONFIG.STORAGE_KEYS.STATS, JSON.stringify(stats));
   }
 }
@@ -214,14 +207,20 @@ window.renderSubjectStats = function() {
     statsMap = JSON.parse(localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.STATS) || '{}');
   } catch (e) {}
 
-  CYS_CONFIG.FULL_SUBJECTS.forEach(sub => {
-    const count = statsMap[sub.code] !== undefined ? statsMap[sub.code] : 0;
+  const keys = Object.keys(statsMap);
+  if (keys.length === 0) {
+    grid.innerHTML = '<div class="col-span-4 text-center py-4 text-gray-400 text-xs">目前暫無自學紀錄數據</div>';
+    return;
+  }
+
+  keys.forEach(code => {
+    const count = statsMap[code] || 0;
     const card = document.createElement('div');
     card.className = "p-4 bg-gray-50/70 rounded-xl border border-gray-100 flex items-center justify-between";
     card.innerHTML = `
       <div>
-        <p class="font-bold text-gray-800 text-sm">${escapeHtml(sub.name)}</p>
-        <span class="text-[11px] font-mono text-gray-400">${sub.code}</span>
+        <p class="font-bold text-gray-800 text-sm">${escapeHtml(code)}</p>
+        <span class="text-[11px] font-mono text-gray-400">Drive 學科</span>
       </div>
       <div class="text-right">
         <span class="text-lg font-bold text-red-900">${count}</span>
@@ -241,9 +240,7 @@ window.handleAdminResetStats = function() {
   if (!confirm("⚠️ 您確定要將全校所有學科的「自學人次」全數歸零嗎？")) return;
   if (prompt("請輸入「RESET」確認重設：") !== "RESET") return;
 
-  const zeroStats = {};
-  CYS_CONFIG.FULL_SUBJECTS.forEach(sub => zeroStats[sub.code] = 0);
-  localStorage.setItem(CYS_CONFIG.STORAGE_KEYS.STATS, JSON.stringify(zeroStats));
+  localStorage.setItem(CYS_CONFIG.STORAGE_KEYS.STATS, JSON.stringify({}));
   window.renderSubjectStats();
-  alert("✅ 全校 24 個學科自學人次已成功歸零！");
+  alert("✅ 全校學科自學人次已成功歸零！");
 };
