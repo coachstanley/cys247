@@ -1,18 +1,18 @@
 /**
- * materials.js - Google Drive 動態教材讀取 (終極智慧穿透純淨版)
+ * materials.js - Google Drive 動態教材讀取 (雙通道容錯與智慧穿透純淨版)
  */
 window.activeAcademicYear = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.CURRENT_YEAR) || CYS_CONFIG.DEFAULT_ACADEMIC_YEAR;
 
-// 年級識別標籤 (用於前端防禦，避免下拉選單誤載入年級代碼)
+// 年級識別標籤 (避免下拉選單誤載入年級代碼)
 const CYS_GRADE_KEYS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', '中一', '中二', '中三', '中四', '中五', '中六', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'GRADE 1', 'GRADE 2', 'GRADE 3', 'GRADE 4', 'GRADE 5', 'GRADE 6'];
 
 document.addEventListener('DOMContentLoaded', () => {
   initSubjectStats();
   renderSubjectStats();
-  // 延遲 100ms 確保 DOM 下拉選單元件完成渲染
+  // 延遲 150ms 確保 DOM 下拉選單元件完成渲染
   setTimeout(() => {
     loadSubjectsFromDrive();
-  }, 100);
+  }, 150);
 });
 
 window.loadSubjectsFromDrive = function() {
@@ -28,10 +28,8 @@ window.loadSubjectsFromDrive = function() {
     syncBadge.innerText = "⏳ 正在自 Drive 檢索學科...";
   }
 
-  // 加上時間戳防快取
-  const requestUrl = `${CYS_CONFIG.GAS_API_URL}?_t=${Date.now()}`;
-
-  fetch(requestUrl, {
+  // 優先嘗試標準 POST 請求
+  fetch(CYS_CONFIG.GAS_API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
@@ -41,41 +39,52 @@ window.loadSubjectsFromDrive = function() {
     })
   })
   .then(res => res.json())
-  .then(data => {
-    const rawList = (data && data.status === 'success' && Array.isArray(data.subjects)) ? data.subjects : [];
-
-    // 嚴格過濾：徹底排除因目錄穿透錯位回傳的「年級代碼」
-    const validSubjects = rawList.filter(sub => {
-      const code = (sub.code || '').trim().toUpperCase();
-      const name = (sub.name || '').trim().toUpperCase();
-      return !CYS_GRADE_KEYS.includes(code) && !CYS_GRADE_KEYS.includes(name);
-    });
-
-    if (validSubjects.length > 0) {
-      renderSubjectOptions(validSubjects);
-      if (syncBadge) {
-        syncBadge.className = "text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-medium border border-emerald-200";
-        syncBadge.innerText = `⚡ Drive 同步成功 (${validSubjects.length} 科)`;
-      }
-    } else {
-      // 關鍵要求：絕不填充靜態 24 科！若 Drive 無資料夾則真實呈現「無學科」
-      renderEmptySubjectOptions(currentGrade);
-      if (syncBadge) {
-        syncBadge.className = "text-[11px] text-gray-500 bg-gray-50 px-2 py-0.5 rounded-md font-medium border border-gray-200";
-        syncBadge.innerText = `📭 Drive 尚無 ${currentGrade} 學科`;
-      }
-    }
-    loadTopicsFromDrive();
-  })
+  .then(data => handleSubjectsResponse(data, currentGrade, syncBadge))
   .catch(err => {
-    renderEmptySubjectOptions(currentGrade);
-    if (syncBadge) {
-      syncBadge.className = "text-[11px] text-red-600 bg-red-50 px-2 py-0.5 rounded-md font-medium border border-red-200";
-      syncBadge.innerText = "❌ 無法連線至 Drive 教案庫";
-    }
-    loadTopicsFromDrive();
+    console.warn("POST 讀取學科失敗，啟動 GET 備援通道...", err);
+    // 降級通道：改用 GET 請求繞過部分 CORS 限制
+    const getUrl = `${CYS_CONFIG.GAS_API_URL}?action=getSubjects&grade=${encodeURIComponent(currentGrade)}&academicYear=${encodeURIComponent(window.activeAcademicYear)}&_t=${Date.now()}`;
+    fetch(getUrl)
+      .then(res => res.json())
+      .then(data => handleSubjectsResponse(data, currentGrade, syncBadge))
+      .catch(getErr => {
+        console.error("GET 備援亦連線失敗:", getErr);
+        renderEmptySubjectOptions(currentGrade);
+        if (syncBadge) {
+          syncBadge.className = "text-[11px] text-red-600 bg-red-50 px-2 py-0.5 rounded-md font-medium border border-red-200";
+          syncBadge.innerText = "❌ 無法連線至 Drive 教案庫";
+        }
+        loadTopicsFromDrive();
+      });
   });
 };
+
+function handleSubjectsResponse(data, currentGrade, syncBadge) {
+  const rawList = (data && data.status === 'success' && Array.isArray(data.subjects)) ? data.subjects : [];
+
+  // 嚴格過濾：徹底排除因目錄穿透錯位回傳的「年級代碼」
+  const validSubjects = rawList.filter(sub => {
+    const code = (sub.code || '').trim().toUpperCase();
+    const name = (sub.name || '').trim().toUpperCase();
+    return !CYS_GRADE_KEYS.includes(code) && !CYS_GRADE_KEYS.includes(name);
+  });
+
+  if (validSubjects.length > 0) {
+    renderSubjectOptions(validSubjects);
+    if (syncBadge) {
+      syncBadge.className = "text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-medium border border-emerald-200";
+      syncBadge.innerText = `⚡ Drive 同步成功 (${validSubjects.length} 科)`;
+    }
+  } else {
+    // 關鍵要求：絕不填充靜態 24 科！若 Drive 無資料夾則真實呈現「無學科」
+    renderEmptySubjectOptions(currentGrade);
+    if (syncBadge) {
+      syncBadge.className = "text-[11px] text-gray-500 bg-gray-50 px-2 py-0.5 rounded-md font-medium border border-gray-200";
+      syncBadge.innerText = `📭 Drive 尚無 ${currentGrade} 學科`;
+    }
+  }
+  loadTopicsFromDrive();
+}
 
 function renderSubjectOptions(subjects) {
   const select = document.getElementById('selectSubject');
@@ -97,7 +106,7 @@ function renderSubjectOptions(subjects) {
   }
 }
 
-// 真實呈現：當 Drive 沒有學科資料夾時，清空選單並提示，絕不展示假性模擬學科
+// 當 Drive 沒有學科資料夾時，清空選單並提示，絕不展示假性模擬學科
 function renderEmptySubjectOptions(grade) {
   const select = document.getElementById('selectSubject');
   if (!select) return;
@@ -118,7 +127,7 @@ window.loadTopicsFromDrive = function() {
 
   container.innerHTML = '<div class="p-2 text-gray-400 italic text-center text-xs">⏳ 正在自雲端檢索課題章節...</div>';
 
-  fetch(`${CYS_CONFIG.GAS_API_URL}?_t=${Date.now()}`, {
+  fetch(CYS_CONFIG.GAS_API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
@@ -130,25 +139,34 @@ window.loadTopicsFromDrive = function() {
     })
   })
   .then(res => res.json())
-  .then(data => {
-    const rawTopics = (data && data.status === 'success' && Array.isArray(data.topics)) ? data.topics : [];
-
-    // 嚴格過濾：徹底排除因錯位回傳的「學科代碼」或「班別群組」
-    const KNOWN_CODES = CYS_CONFIG.FULL_SUBJECTS.map(s => s.code.toUpperCase());
-    const validTopics = rawTopics.filter(t => {
-      const clean = String(t).trim().toUpperCase();
-      return !KNOWN_CODES.includes(clean) && !CYS_GRADE_KEYS.includes(clean) && clean !== 'ACD' && clean !== 'BE';
-    });
-
-    if (validTopics.length > 0) {
-      renderTopicCheckboxes(validTopics);
-    } else {
-      // 關鍵要求：若 Google Drive 內沒有該課題章節，真實呈現無教材提示，絕不展示假性模擬課題！
-      renderNoTopicsFoundMessage(subject);
-    }
-  })
-  .catch(() => renderNoTopicsFoundMessage(subject));
+  .then(data => handleTopicsResponse(data, subject))
+  .catch(err => {
+    // 降級通道：改用 GET 請求
+    const getUrl = `${CYS_CONFIG.GAS_API_URL}?action=getTopics&grade=${encodeURIComponent(grade)}&subject=${encodeURIComponent(subject)}&classGroup=${encodeURIComponent(classGroup)}&academicYear=${encodeURIComponent(window.activeAcademicYear)}&_t=${Date.now()}`;
+    fetch(getUrl)
+      .then(res => res.json())
+      .then(data => handleTopicsResponse(data, subject))
+      .catch(() => renderNoTopicsFoundMessage(subject));
+  });
 };
+
+function handleTopicsResponse(data, subject) {
+  const rawTopics = (data && data.status === 'success' && Array.isArray(data.topics)) ? data.topics : [];
+
+  // 嚴格過濾：徹底排除因錯位回傳的「學科代碼」或「班別群組」
+  const KNOWN_CODES = CYS_CONFIG.FULL_SUBJECTS.map(s => s.code.toUpperCase());
+  const validTopics = rawTopics.filter(t => {
+    const clean = String(t).trim().toUpperCase();
+    return !KNOWN_CODES.includes(clean) && !CYS_GRADE_KEYS.includes(clean) && clean !== 'ACD' && clean !== 'BE';
+  });
+
+  if (validTopics.length > 0) {
+    renderTopicCheckboxes(validTopics);
+  } else {
+    // 關鍵要求：若 Google Drive 內沒有該課題章節，真實呈現無教材提示，絕不展示假性模擬課題！
+    renderNoTopicsFoundMessage(subject);
+  }
+}
 
 function renderTopicCheckboxes(topics) {
   const container = document.getElementById('topicCheckboxContainer');
