@@ -165,7 +165,7 @@ window.handleQuestionSubmit = function(event) {
 
   if (window.recordStudyActivity) window.recordStudyActivity(subject);
 
-  fetch(CYS_CONFIG.GAS_API_URL, {
+  fetch(`${CYS_CONFIG.GAS_API_URL}?_t=${Date.now()}`, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
