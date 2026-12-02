@@ -1,7 +1,5 @@
 /**
  * config.js - 全域環境常數與基礎數據配置 (純淨動態版)
- * 職責：僅集中管理 API 網址、Drive 根目錄 ID 與系統鍵名；
- * 學科與課題章節 100% 動態取自 Google Drive 資料夾！
  */
 const CYS_CONFIG = {
   // 正式生產環境 GAS 後端網址
