@@ -1,5 +1,5 @@
 /**
- * roster.js - 全校師生名冊、批次管理與權限維護
+ * roster.js - 全校師生名冊、批次管理與權限維護 (無寫死密碼版)
  */
 window.g_rosterList = [];
 window.selectedRosterUserIds = new Set();
@@ -17,7 +17,7 @@ function initRosterData() {
     window.g_rosterList = [];
   }
 
-  // 核心管理員防誤刪自愈保護 (密碼強制遮蔽)
+  // 核心管理員防誤刪自愈保護 (無硬編碼密碼，由用戶自設或名冊維護)
   const hasCyc = window.g_rosterList.some(u => u.email === 'cyc@cys.edu.hk');
   if (!hasCyc) {
     window.g_rosterList.unshift({
@@ -28,20 +28,20 @@ function initRosterData() {
       role: 'teacher_admin',
       roleLabel: '教師及管理員',
       password: '••••••••',
-      rawPassword: '', // 保持隱蔽，由 auth.js 核心雙軌校驗
+      rawPassword: '', // 由首次登入設定或後台維護
       isProtected: true
     });
   }
   saveRosterToStorage();
 }
 
-function saveRosterToStorage() {
+window.saveRosterToStorage = function() {
   try {
     localStorage.setItem(CYS_CONFIG.STORAGE_KEYS.ROSTER, JSON.stringify(window.g_rosterList));
   } catch (err) {
     console.error("無法將名冊寫入 localStorage", err);
   }
-}
+};
 
 // 批次選取與操作
 function updateBatchToolbarUI() {
@@ -152,18 +152,13 @@ window.openEditUserModal = function(userId) {
   document.getElementById('editUserName').value = user.name || '';
   document.getElementById('editUserEmail').value = user.email || user.username || '';
   document.getElementById('editUserRole').value = user.role === 'admin' ? 'admin' : (user.role === 'teacher' ? 'teacher' : 'student');
-  document.getElementById('editUserPassword').value = user.isProtected ? '' : (user.rawPassword || 'cys123456');
+  document.getElementById('editUserPassword').value = '';
 
   const isProtected = user.isProtected || user.email === 'cyc@cys.edu.hk';
   document.getElementById('editUserEmail').disabled = isProtected;
   document.getElementById('editUserRole').disabled = isProtected;
 
-  if (isProtected) {
-    document.getElementById('editUserPassword').placeholder = "保留原安全密碼 (留空不修改)";
-  } else {
-    document.getElementById('editUserPassword').placeholder = "請輸入密碼";
-  }
-
+  document.getElementById('editUserPassword').placeholder = "留空表示保留原密碼";
   modal.classList.remove('hidden');
 };
 
@@ -189,10 +184,10 @@ window.saveUserEdit = function(event) {
     user.email = email;
     user.role = role;
     user.roleLabel = role === 'teacher' ? '教師' : (role === 'admin' ? '管理員' : '學生');
-    if (pwd) user.rawPassword = pwd;
-  } else if (user.isProtected && pwd) {
-    // 管理員自訂修改密碼
+  }
+  if (pwd) {
     user.rawPassword = pwd;
+    user.password = '••••••••';
   }
 
   saveRosterToStorage();
@@ -201,7 +196,7 @@ window.saveUserEdit = function(event) {
   alert(`✅ 帳號【${name}】資料已成功更新！`);
 };
 
-// 表格渲染 (含勾選、編輯與刪除)
+// 表格渲染
 window.renderRosterTable = function() {
   const tbody = document.getElementById('rosterTableBody');
   if (!tbody) return;
@@ -270,7 +265,7 @@ window.toggleRosterPassword = function(idx) {
   const user = window.g_rosterList[idx];
   if (user.isProtected || user.email === 'cyc@cys.edu.hk') return;
 
-  const raw = user.rawPassword || 'cys123456';
+  const raw = user.rawPassword || '••••••••';
 
   if (el.innerText === '••••••••') {
     el.innerText = raw;
@@ -337,7 +332,7 @@ window.handleCsvImport = function(event) {
               role: detected.role,
               roleLabel: detected.roleLabel,
               password: '••••••••',
-              rawPassword: detected.password || 'cys123456',
+              rawPassword: detected.password || '',
               isProtected: false
             });
           }
@@ -347,7 +342,7 @@ window.handleCsvImport = function(event) {
 
       saveRosterToStorage();
       renderRosterTable();
-      alert(`✅ 成功智慧解析並匯入 ${importedCount} 筆師生帳戶！\n中文職銜已精準對齊為教師。`);
+      alert(`✅ 成功智慧解析並匯入 ${importedCount} 筆師生帳戶！`);
     } catch (err) {
       alert("❌ 解析 CSV 檔案失敗：" + err.message);
     }
@@ -373,7 +368,7 @@ function parseUserFromCsvRow(cols) {
     roleLabel = '系統管理員';
   }
 
-  let password = 'cys123456';
+  let password = '';
   for (let c = cols.length - 1; c >= 2; c--) {
     const val = cols[c].trim();
     const isRoleWord = ['老師', '教師', '校長', '副校長', '助理校長', '主任', '學生', '管理員', 'teacher', 'admin', 'student'].includes(val);
@@ -393,8 +388,7 @@ window.exportRosterToCsv = function() {
   }
   let csvContent = "\uFEFF姓名,校本電郵,身分角色,登入密碼\n";
   window.g_rosterList.forEach(u => {
-    // 核心管理員密碼強制遮蔽，不導出真實密碼
-    const pwdOut = (u.isProtected || u.email === 'cyc@cys.edu.hk') ? "PROTECTED" : (u.rawPassword || 'cys123456');
+    const pwdOut = (u.isProtected || u.email === 'cyc@cys.edu.hk') ? "PROTECTED" : (u.rawPassword || '••••••••');
     csvContent += `"${u.name}","${u.email}","${u.roleLabel || u.role}","${pwdOut}"\n`;
   });
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
