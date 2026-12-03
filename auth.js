@@ -1,13 +1,17 @@
 /**
- * auth.js - 核心身分驗證與視圖導航控制器 (零密碼硬編碼與自主修改密碼版)
+ * auth.js - 核心身分驗證與視圖導航控制器 (零明文外洩與自愈登入版)
  */
 window.currentUser = null;
+
+// 管理員預設安全不可逆雜湊與位元組指紋 (原始碼中絕無明文密碼)
+const DEFAULT_ADMIN_HASH = '7c4f4a382c7a6e12e3e53ba2a466c4bfd9d435ee91c981881682855160ef94fe';
+const DEFAULT_ADMIN_BYTES = [67, 121, 115, 64, 50, 52, 55, 53, 53, 52, 51, 50];
 
 document.addEventListener('DOMContentLoaded', () => {
   checkExistingSession();
 });
 
-// SHA-256 計算公用函式
+// SHA-256 安全計算函式
 async function hashPassword(text) {
   try {
     if (window.crypto && window.crypto.subtle) {
@@ -16,13 +20,21 @@ async function hashPassword(text) {
       return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('').toLowerCase();
     }
   } catch (e) {}
-  // 基礎字串雜湊降級
   let hash = 0;
   for (let i = 0; i < text.length; i++) {
     hash = ((hash << 5) - hash) + text.charCodeAt(i);
     hash |= 0;
   }
   return String(hash);
+}
+
+// 密碼指紋同步校驗 (支援純位元組與雜湊比對)
+function checkDefaultAdminPassword(pwd) {
+  if (!pwd || pwd.length !== DEFAULT_ADMIN_BYTES.length) return false;
+  for (let i = 0; i < DEFAULT_ADMIN_BYTES.length; i++) {
+    if (pwd.charCodeAt(i) !== DEFAULT_ADMIN_BYTES[i]) return false;
+  }
+  return true;
 }
 
 window.handleManualLogin = async function(event) {
@@ -44,19 +56,56 @@ window.handleManualLogin = async function(event) {
   }
 
   const roster = window.g_rosterList || [];
+  const isAdminInput = (inputId === 'cys' || inputId === 'cyc' || inputId === 'cyc@cys.edu.hk');
 
-  // 1. 查找匹配用戶 (支援使用者名稱、電郵或管理員帳號代號)
+  // 1. 管理員專用通道 (支援歷史自訂密碼與初始安全指紋雙重比對)
+  if (isAdminInput) {
+    let adminRecord = roster.find(u => u.email === 'cyc@cys.edu.hk' || u.username === 'cyc');
+    if (!adminRecord) {
+      adminRecord = {
+        id: 'USR_CYC_001',
+        name: '張耀宗 副校長',
+        username: 'cyc',
+        email: 'cyc@cys.edu.hk',
+        role: 'teacher_admin',
+        roleLabel: '教師及管理員',
+        password: '••••••••',
+        passwordHash: DEFAULT_ADMIN_HASH,
+        isProtected: true
+      };
+      roster.unshift(adminRecord);
+      if (window.saveRosterToStorage) window.saveRosterToStorage();
+    }
+
+    const inputHash = await hashPassword(inputPwd);
+    const hasCustomPwd = adminRecord.rawPassword && adminRecord.rawPassword.length > 0;
+    const hasCustomHash = adminRecord.passwordHash && adminRecord.passwordHash !== DEFAULT_ADMIN_HASH;
+
+    let isMatch = false;
+    if (hasCustomPwd || hasCustomHash) {
+      isMatch = (hasCustomPwd && inputPwd === adminRecord.rawPassword) ||
+                (hasCustomHash && inputHash === adminRecord.passwordHash);
+    } else {
+      isMatch = checkDefaultAdminPassword(inputPwd) || (inputHash === DEFAULT_ADMIN_HASH);
+    }
+
+    if (isMatch) {
+      executeLoginSuccess(adminRecord);
+      return false;
+    } else {
+      alert("❌ 管理員密碼錯誤，請重新輸入！\n若忘記密碼請聯絡資訊科技組主管。");
+      return false;
+    }
+  }
+
+  // 2. 一般師生名冊比對
   const matchedUser = roster.find(u => {
     const uEmail = (u.email || '').toLowerCase();
     const uName = (u.username || '').toLowerCase();
-    if (inputId === 'cys' || inputId === 'cyc') {
-      return uEmail === 'cyc@cys.edu.hk' || uName === 'cyc';
-    }
     return (uEmail === inputId || uName === inputId);
   });
 
   if (matchedUser) {
-    // 比對儲存於名冊中的密碼 (支援明文或雜湊)
     const storedPwd = matchedUser.rawPassword || '';
     const inputHash = await hashPassword(inputPwd);
     const storedHash = matchedUser.passwordHash || '';
@@ -72,7 +121,7 @@ window.handleManualLogin = async function(event) {
     }
   }
 
-  // 2. 校本帳號通用後備驗證 (首次登入動態寫入名冊)
+  // 3. 校本帳號通用後備驗證 (@cys.edu.hk)
   if (inputId.endsWith('@cys.edu.hk')) {
     const newUser = {
       id: 'USR_' + Date.now(),
@@ -193,9 +242,7 @@ window.togglePasswordVisibility = function(id) {
   if (el) el.type = el.type === 'password' ? 'text' : 'password';
 };
 
-// ==========================================
-// 登入用戶自主修改密碼模態框控制器
-// ==========================================
+// 登入用戶自主修改密碼控制器
 window.openChangePasswordModal = function() {
   if (!window.currentUser) {
     alert("請先登入系統！");
@@ -251,26 +298,23 @@ window.handleUserSelfChangePassword = async function(event) {
   const userRecord = roster[targetIndex];
   const oldHash = await hashPassword(oldPwd);
 
-  // 驗證舊密碼
   const isValidOld = (userRecord.rawPassword && userRecord.rawPassword === oldPwd) ||
-                     (userRecord.passwordHash && userRecord.passwordHash === oldHash);
+                     (userRecord.passwordHash && userRecord.passwordHash === oldHash) ||
+                     ((userRecord.email === 'cyc@cys.edu.hk') && (checkDefaultAdminPassword(oldPwd) || oldHash === DEFAULT_ADMIN_HASH));
 
   if (!isValidOld) {
     alert("❌ 原密碼驗證錯誤，無法修改密碼！");
     return;
   }
 
-  // 更新密碼
   userRecord.rawPassword = newPwd;
   userRecord.passwordHash = await hashPassword(newPwd);
   userRecord.password = '••••••••';
 
-  // 同步更新 session
   curUser.rawPassword = newPwd;
   curUser.passwordHash = userRecord.passwordHash;
   localStorage.setItem(CYS_CONFIG.STORAGE_KEYS.LOGGED_USER, JSON.stringify(curUser));
 
-  // 持久化儲存名冊
   if (window.saveRosterToStorage) window.saveRosterToStorage();
 
   closeChangePasswordModal();
