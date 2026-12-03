@@ -18,7 +18,10 @@
   <header class="bg-red-900 text-white shadow-md sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center space-x-3 cursor-pointer" onclick="switchView('student')">
-        <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-red-900 font-bold text-xl shadow-inner">🏫</div>
+        <!-- 學校官方黃色校徽 -->
+        <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center p-1 shadow-sm overflow-hidden border border-red-200 flex-shrink-0">
+          <img src="cys-schoolLogo.png" alt="CYS 校徽" class="w-full h-full object-contain">
+        </div>
         <div>
           <div class="flex items-center space-x-2">
             <span class="font-bold text-base sm:text-lg tracking-wide">明愛元朗陳震夏中學</span>
@@ -53,7 +56,9 @@
     <!-- 視圖 A：登入頁面 (零預設密碼提示) -->
     <section id="viewLogin" class="flex items-center justify-center min-h-[75vh]">
       <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-xl border border-gray-100 max-w-md w-full text-center relative">
-        <div class="w-16 h-16 bg-red-50 text-red-900 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl shadow-sm">🏫</div>
+        <div class="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-4 p-2 shadow-sm border border-red-100 overflow-hidden">
+          <img src="cys-schoolLogo.png" alt="CYS 校徽" class="w-full h-full object-contain">
+        </div>
         <h2 class="text-2xl font-bold text-gray-800">登入學習支援系統</h2>
         <p class="text-sm text-gray-500 mt-1 mb-6">請使用校本帳號及密碼登入</p>
 
@@ -368,7 +373,7 @@
   </main>
 
   <footer class="bg-white border-t border-gray-200 py-4 text-center text-xs text-gray-500">
-    <p>明愛元朗陳震夏中學 © 2026-2027 24小時學習支援系統 | 系統設計及技術主管：張耀宗 副校長</p>
+    <p>明愛元朗陳震夏中學 © 2026-2027 24小時學習支援系統 | 技術主管：張耀宗 副校長</p>
   </footer>
 
   <!-- 模組化引入 (依照依賴順序載入) -->
