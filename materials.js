@@ -3,7 +3,6 @@
  */
 window.activeAcademicYear = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.CURRENT_YEAR) || CYS_CONFIG.DEFAULT_ACADEMIC_YEAR;
 
-// 年級識別標籤 (避免下拉選單誤載入年級代碼)
 const CYS_GRADE_KEYS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', '中一', '中二', '中三', '中四', '中五', '中六', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'GRADE 1', 'GRADE 2', 'GRADE 3', 'GRADE 4', 'GRADE 5', 'GRADE 6'];
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -188,7 +187,6 @@ function renderNoTopicsFoundMessage(subject) {
   `;
 }
 
-// 宏觀自學統計 (動態累積版)
 function initSubjectStats() {
   const existing = localStorage.getItem(CYS_CONFIG.STORAGE_KEYS.STATS);
   if (!existing) {
