@@ -1,5 +1,5 @@
 /**
- * ai-chat.js - 相機拍照、多模態 Vision 解題與 AI 對話引擎
+ * ai-chat.js - 相機拍照、多模態 Vision 解題與立體表格 Markdown 解析引擎
  */
 window.currentAttachedImage = null;
 window.currentQueryMode = 'materials';
@@ -256,18 +256,18 @@ function appendAiAnswerBubble(content, source) {
 
   const tagHtml = source === 'materials'
     ? '<span class="bg-red-50 text-red-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-red-200">📚 校本教材對照解答</span>'
-    : '<span class="bg-blue-50 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-200">🌐 Gemini Flash 啟發式解答</span>';
+    : '<span class="bg-blue-50 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full border border-blue-200">🌐 Gemini 啟發式解答</span>';
 
   row.innerHTML = `
     <div class="w-9 h-9 rounded-full bg-red-900 text-white flex items-center justify-center text-sm font-bold shadow-sm flex-shrink-0">🤖</div>
-    <div class="bg-white border border-gray-100 rounded-2xl p-5 text-sm text-gray-800 shadow-sm max-w-[88%] space-y-3 leading-relaxed">
+    <div class="bg-white border border-gray-100 rounded-2xl p-5 text-sm text-gray-800 shadow-sm max-w-[92%] space-y-3 leading-relaxed">
       <div class="flex items-center justify-between border-b border-gray-100 pb-2">
         <div class="flex items-center space-x-2">
           <span class="font-bold text-gray-800 text-xs">CYS 智能學習助教</span>
           ${tagHtml}
         </div>
       </div>
-      <div class="prose prose-sm max-w-none text-gray-700 whitespace-pre-wrap">${formatAiMarkdown(content)}</div>
+      <div class="prose prose-sm max-w-none text-gray-700 leading-normal">${formatAiMarkdown(content)}</div>
     </div>
   `;
   container.appendChild(row);
@@ -289,18 +289,48 @@ function appendAiErrorBubble(errMsg) {
 
 function appendAiFallbackAnswer(prompt, attachedImg) {
   let reply = attachedImg
-    ? `### 📌【Python 試題核心解答與演算法推導】\n根據你所拍攝的 \`comZone(c, zn, cap, avail)\` 演算法程式碼相片：\n\n1. **空格 (b1) 答案**：\`1\`\n   * **詳細解析**：當 \`avail[j] == cap[j]\` 成立時，表示區段 \`j\` 完全空閒未被佔用。因此連續可用區段計數器應加 1，即 \`cnt = cnt + 1\`。\n\n2. **空格 (b2) 答案**：\`j + 1\`\n   * **詳細解析**：若遇到區段被佔用（進入 \`else\` 分支），代表連續性中斷。下一個潛在合併區段的起始索引必須跳至當前區段的下一個位置，即 \`i = j + 1\`。`
+    ? `### 📌【試題核心解答與演算法推導】\n根據你所拍攝的考卷題目程式碼相片：\n\n1. **空格 (b1) 答案**：\`1\`\n   * **詳細解析**：當 \`avail[j] == cap[j]\` 成立時，表示區段完全空閒未被佔用。因此連續可用區段計數器應加 1。\n\n2. **空格 (b2) 答案**：\`j + 1\`\n   * **詳細解析**：若遇到區段被佔用，代表連續性中斷，下一個潛在合併區段的起始索引必須跳至當前區段的下一個位置。`
     : `### 📌【核心解答】\n針對你的提問「${prompt}」：這是該學科非常關鍵的核心概念，主要涵蓋基礎原理與邏輯推導。\n\n### 🌱【延伸性思考】\n建議結合日常生活的實例加深記憶。`;
   appendAiAnswerBubble(reply, window.currentQueryMode);
 }
 
+// 增強型 Markdown 解析引擎：支援標題、粗體、行內代碼與立體外框表格
 function formatAiMarkdown(text) {
   if (!text) return '';
+
+  // 1. 解析 Markdown 表格結構
+  const tableRegex = /((?:^|\n)\|[^\n]+\|\r?\n\|[-:\s|]+\|\r?\n(?:\|[^\n]+\|\r?\n?)+)/g;
+  text = text.replace(tableRegex, function(match) {
+    const lines = match.trim().split(/\r?\n/);
+    if (lines.length < 3) return match;
+
+    const headerCols = lines[0].split('|').slice(1, -1).map(c => c.trim());
+    let tableHtml = '<div class="cys-table-wrapper"><table class="cys-markdown-table"><thead><tr>';
+    headerCols.forEach(h => {
+      tableHtml += `<th>${escapeHtml(h)}</th>`;
+    });
+    tableHtml += '</tr></thead><tbody>';
+
+    for (let i = 2; i < lines.length; i++) {
+      const rowCols = lines[i].split('|').slice(1, -1).map(c => c.trim());
+      tableHtml += '<tr>';
+      rowCols.forEach(c => {
+        tableHtml += `<td>${escapeHtml(c)}</td>`;
+      });
+      tableHtml += '</tr>';
+    }
+    tableHtml += '</tbody></table></div>';
+    return '\n' + tableHtml + '\n';
+  });
+
+  // 2. 標題與字體加粗轉換
   return text
     .replace(/^### (.*$)/gim, '<h4 class="font-bold text-gray-900 text-sm mt-3 mb-1.5">$1</h4>')
     .replace(/^## (.*$)/gim, '<h3 class="font-bold text-gray-900 text-base mt-4 mb-2">$1</h3>')
     .replace(/\*\*(.*?)\*\*/g, '<strong class="text-red-950 font-bold">$1</strong>')
-    .replace(/\\n/g, '<br>');
+    .replace(/`([^`]+)`/g, '<code class="bg-gray-100 text-red-900 px-1.5 py-0.5 rounded text-xs font-mono border border-gray-200">$1</code>')
+    .replace(/\n\n/g, '<div class="my-2"></div>')
+    .replace(/\n/g, '<br>');
 }
 
 function initQueryMode() {
