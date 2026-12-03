@@ -85,7 +85,6 @@ window.initStudentRadarChart = function() {
   });
 };
 
-// 語義動態識別學科所屬 KLA 領域 (0~7)
 function deduceKlaIndex(subjectStr) {
   const s = (subjectStr || '').toUpperCase();
   if (s.includes('CHI') || s.includes('中') || s.includes('語文')) return 0;
@@ -96,7 +95,7 @@ function deduceKlaIndex(subjectStr) {
   if (s.includes('HIST') || s.includes('GEOG') || s.includes('LS') || s.includes('CSD') || s.includes('ECON') || s.includes('BAFS') || s.includes('公') || s.includes('社') || s.includes('歷') || s.includes('地') || s.includes('經') || s.includes('商')) return 5;
   if (s.includes('VA') || s.includes('MUS') || s.includes('藝') || s.includes('美') || s.includes('音')) return 6;
   if (s.includes('PE') || s.includes('體')) return 7;
-  return 4; // 預設歸為科技與跨學科領域
+  return 4;
 }
 
 window.recordStudyActivity = function(subjectCode) {
