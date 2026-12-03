@@ -354,7 +354,7 @@ function updateQueryModeUI() {
   if (window.currentQueryMode === 'materials') {
     btnMaterials.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm bg-red-900 text-white";
     btnDirect.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700";
-    if (descLabel) descLabel.innerText = "優先對照老師上傳至 Google Drive 的章節教材回答";
+    if (descLabel) descLabel.innerText = "優先對照老師上傳至教材庫的章節教材回答";
   } else {
     btnMaterials.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700";
     btnDirect.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm bg-blue-600 text-white";
