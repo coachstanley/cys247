@@ -1,5 +1,5 @@
 /**
- * roster.js - 全校師生名冊、批次管理與權限維護 (無寫死密碼版)
+ * roster.js - 全校師生名冊、批次管理與自動自愈機制
  */
 window.g_rosterList = [];
 window.selectedRosterUserIds = new Set();
@@ -17,10 +17,10 @@ function initRosterData() {
     window.g_rosterList = [];
   }
 
-  // 核心管理員防誤刪自愈保護 (無硬編碼密碼，由用戶自設或名冊維護)
-  const hasCyc = window.g_rosterList.some(u => u.email === 'cyc@cys.edu.hk');
-  if (!hasCyc) {
-    window.g_rosterList.unshift({
+  // 核心管理員防誤刪與自愈保護
+  let cycUser = window.g_rosterList.find(u => u.email === 'cyc@cys.edu.hk' || u.username === 'cyc');
+  if (!cycUser) {
+    cycUser = {
       id: 'USR_CYC_001',
       name: '張耀宗 副校長',
       username: 'cyc',
@@ -28,9 +28,19 @@ function initRosterData() {
       role: 'teacher_admin',
       roleLabel: '教師及管理員',
       password: '••••••••',
-      rawPassword: '', // 由首次登入設定或後台維護
+      passwordHash: '7c4f4a382c7a6e12e3e53ba2a466c4bfd9d435ee91c981881682855160ef94fe',
+      rawPassword: '',
       isProtected: true
-    });
+    };
+    window.g_rosterList.unshift(cycUser);
+  } else {
+    // 自愈修正：若既有快取中密碼為空且無雜湊，自動補全初始安全雜湊指紋
+    if (!cycUser.passwordHash && !cycUser.rawPassword) {
+      cycUser.passwordHash = '7c4f4a382c7a6e12e3e53ba2a466c4bfd9d435ee91c981881682855160ef94fe';
+    }
+    cycUser.isProtected = true;
+    cycUser.role = 'teacher_admin';
+    cycUser.roleLabel = '教師及管理員';
   }
   saveRosterToStorage();
 }
@@ -43,7 +53,6 @@ window.saveRosterToStorage = function() {
   }
 };
 
-// 批次選取與操作
 function updateBatchToolbarUI() {
   const badge = document.getElementById('batchSelectedCountBadge');
   const chkAll = document.getElementById('chkSelectAllRoster');
@@ -140,7 +149,6 @@ window.handleBatchDeleteUsers = function() {
   alert(`✅ 已成功批次刪除 ${deletedCount} 個帳號！`);
 };
 
-// 個別帳號修改 (Modal)
 window.openEditUserModal = function(userId) {
   const user = window.g_rosterList.find(u => u.id === userId);
   if (!user) return;
@@ -196,7 +204,6 @@ window.saveUserEdit = function(event) {
   alert(`✅ 帳號【${name}】資料已成功更新！`);
 };
 
-// 表格渲染
 window.renderRosterTable = function() {
   const tbody = document.getElementById('rosterTableBody');
   if (!tbody) return;
@@ -293,7 +300,6 @@ window.deleteRosterUser = function(userId) {
   }
 };
 
-// 智慧繁體中文 CSV 匯入與匯出
 window.handleCsvImport = function(event) {
   const file = event.target.files[0];
   if (!file) return;
